@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '@/app/page';
 import { fixture } from '@/test/fixtures';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 function serveFeeds(fail: string[] = []) {
   vi.spyOn(global, 'fetch').mockImplementation(async input => {
     const name = String(input).split('/').at(-1)!.replace('.json', '');
@@ -12,7 +14,10 @@ function serveFeeds(fail: string[] = []) {
 }
 
 describe('home page', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
 
   it('shows real ERCOT prices with their source and time', async () => {
     serveFeeds();
@@ -52,8 +57,15 @@ describe('home page', () => {
     expect(within(screen.getByRole('region', { name: 'Real-time' })).getByText('$22.55')).toBeInTheDocument();
   });
 
-  it('says so plainly when ERCOT prices cannot be read', async () => {
+  it('fails the refresh when prices cannot be read, so the last good page stays up', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    serveFeeds(['system-wide-prices']);
+    await expect(HomePage()).rejects.toThrow('system-wide-prices: HTTP 503');
+  });
+
+  it('says so plainly when a build has no good prices to show', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build');
     serveFeeds(['system-wide-prices']);
     render(await HomePage());
 
