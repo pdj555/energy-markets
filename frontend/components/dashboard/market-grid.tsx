@@ -1,50 +1,41 @@
 import { cn } from '@/lib/cn';
-import type { MarketOverview } from '@/types/api';
-import {
-  formatCarbonIntensity,
-  formatMegawatts,
-  formatPrice,
-  formatRenewablesShare,
-} from '@/lib/format';
+import type { PointSummary } from '@/types/market';
+import { formatPrice } from '@/lib/format';
 import { PriceChange } from '@/components/ui/price-change';
 
 interface MarketGridProps {
-  overviews: MarketOverview[];
-  selectedMarket: string;
-  onSelectMarket: (code: string) => void;
+  points: PointSummary[];
+  onSelect: (code: string) => void;
 }
 
-export function MarketGrid({ overviews, selectedMarket, onSelectMarket }: MarketGridProps) {
+export function MarketGrid({ points, onSelect }: MarketGridProps) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {overviews.map((overview, index) => (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {points.map(point => (
         <button
-          key={overview.code}
+          key={point.code}
           type="button"
-          onClick={() => onSelectMarket(overview.code)}
-          aria-pressed={overview.code === selectedMarket}
+          onClick={() => onSelect(point.code)}
           className={cn(
-            'nous-frame p-4 text-left transition duration-200 animate-fade-up sm:p-5',
-            'hover:nous-tint-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-            overview.code === selectedMarket && 'nous-tint-8 ring-1 ring-inset ring-primary/40'
+            'nous-frame p-4 text-left transition duration-200 sm:p-5',
+            'hover:nous-tint-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
           )}
-          style={{ animationDelay: `${index * 35}ms` }}
         >
-          <div className="flex items-start justify-between gap-3 nous-divider pb-3">
+          <div className="flex items-start justify-between gap-3 sm:nous-divider sm:pb-3">
             <div className="min-w-0">
-              <p className="label-caps">{overview.code}</p>
-              <p className="mt-1 truncate">{overview.name}</p>
+              <p className="label-caps">{point.code}</p>
+              <p className="mt-1 truncate">{point.name}</p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="tabular-nums">{formatPrice(overview.currentPrice)}</p>
-              <PriceChange value={overview.priceChangePercent} className="text-xs" />
+              <p className="tabular-nums">{formatPrice(point.realTime?.price ?? null)}</p>
+              <PriceChange value={point.spread} suffix=" DA" className="text-xs" />
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
-            <GridStat label="Avg" value={formatPrice(overview.averagePrice)} />
-            <GridStat label="Demand" value={formatMegawatts(overview.demandMw)} />
-            <GridStat label="Renewables" value={formatRenewablesShare(overview.renewablesShare)} />
-            <GridStat label="Carbon" value={formatCarbonIntensity(overview.carbonIntensity)} />
+          <div className="mt-3 hidden grid-cols-2 gap-x-4 gap-y-2 sm:grid">
+            <GridStat label="Day-ahead" value={formatPrice(point.dayAhead)} />
+            <GridStat label="Avg" value={formatPrice(point.average)} />
+            <GridStat label="High" value={formatPrice(point.high?.price ?? null)} />
+            <GridStat label="Below $0" value={`${point.negativeIntervals} of ${point.intervals}`} />
           </div>
         </button>
       ))}

@@ -1,201 +1,64 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DashboardView } from '@/components/dashboard/dashboard-view';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import HomePage from '@/app/page';
+import { fixture } from '@/test/fixtures';
 
-const mockCatalog = [
-  {
-    code: 'NEISO',
-    name: 'ISO New England Hub',
-    region: 'New England',
-    timezone: 'America/New_York',
-    description: 'Tight reserve margins and winter risk.',
-    typicalPrice: 85,
-  },
-  {
-    code: 'ERCOT',
-    name: 'ERCOT Real-Time Hub',
-    region: 'Texas',
-    timezone: 'America/Chicago',
-    description: 'Weather-sensitive grid.',
-    typicalPrice: 72,
-  },
-];
-
-const mockOverview = [
-  {
-    code: 'NEISO',
-    name: 'ISO New England Hub',
-    region: 'New England',
-    timezone: 'America/New_York',
-    description: 'Tight reserve margins and winter risk.',
-    typicalPrice: 85,
-    currentPrice: 88.2,
-    priceChangePercent: 3.5,
-    averagePrice: 82.1,
-    demandMw: 18500,
-    renewablesShare: 52.4,
-    carbonIntensity: 290.2,
-    lastUpdated: '2025-01-15T12:00:00Z',
-  },
-  {
-    code: 'ERCOT',
-    name: 'ERCOT Real-Time Hub',
-    region: 'Texas',
-    timezone: 'America/Chicago',
-    description: 'Weather-sensitive grid.',
-    typicalPrice: 72,
-    currentPrice: 64.3,
-    priceChangePercent: -1.2,
-    averagePrice: 66.8,
-    demandMw: 52000,
-    renewablesShare: 34.7,
-    carbonIntensity: 410.4,
-    lastUpdated: '2025-01-15T12:00:00Z',
-  },
-];
-
-const mockSnapshot = {
-  overview: {
-    code: 'NEISO',
-    name: 'ISO New England Hub',
-    region: 'New England',
-    timezone: 'America/New_York',
-    description: 'Tight reserve margins and winter risk.',
-    typicalPrice: 85,
-    currentPrice: 88.2,
-    priceChangePercent: 3.5,
-    averagePrice: 82.1,
-    demandMw: 18500,
-    renewablesShare: 52.4,
-    carbonIntensity: 290.2,
-    lastUpdated: '2025-01-15T12:00:00Z',
-  },
-  priceSeries: [
-    {
-      timestamp: '2025-01-15T08:00:00Z',
-      priceMwh: 80.2,
-      demandMw: 15000,
-      carbonIntensity: 300,
-      renewablesShare: 48,
-    },
-    {
-      timestamp: '2025-01-15T09:00:00Z',
-      priceMwh: 82.5,
-      demandMw: 15850,
-      carbonIntensity: 298,
-      renewablesShare: 49,
-    },
-    {
-      timestamp: '2025-01-15T10:00:00Z',
-      priceMwh: 85.1,
-      demandMw: 16600,
-      carbonIntensity: 295,
-      renewablesShare: 50,
-    },
-    {
-      timestamp: '2025-01-15T11:00:00Z',
-      priceMwh: 87.3,
-      demandMw: 17250,
-      carbonIntensity: 292,
-      renewablesShare: 51,
-    },
-    {
-      timestamp: '2025-01-15T12:00:00Z',
-      priceMwh: 88.2,
-      demandMw: 18500,
-      carbonIntensity: 290,
-      renewablesShare: 52.4,
-    },
-  ],
-  forecast: [
-    {
-      timestamp: '2025-01-15T13:00:00Z',
-      projectedPriceMwh: 90.1,
-      lowerBound: 85.2,
-      upperBound: 95.4,
-    },
-    {
-      timestamp: '2025-01-15T14:00:00Z',
-      projectedPriceMwh: 91.2,
-      lowerBound: 86.1,
-      upperBound: 96.8,
-    },
-  ],
-  insights: {
-    windowStart: '2025-01-15T08:00:00Z',
-    windowEnd: '2025-01-15T12:00:00Z',
-    averagePrice: 84.7,
-    priceStandardDeviation: 3.1,
-    minPrice: 80.2,
-    maxPrice: 88.2,
-    averageDemand: 16640,
-    peakDemand: 18500,
-    averageRenewablesShare: 50.5,
-    carbonIntensityTrendPerHour: -1.2,
-    alerts: ['Price spike detected: +4.1% vs average'],
-  },
-};
-
-describe('DashboardView', () => {
-  beforeEach(() => {
-    vi.spyOn(global, 'fetch').mockImplementation((input: RequestInfo | URL) => {
-      const url =
-        typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
-      if (url.endsWith('/api/markets/catalog')) {
-        return Promise.resolve(
-          new Response(JSON.stringify(mockCatalog), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          })
-        );
-      }
-      if (url.endsWith('/api/markets/overview')) {
-        return Promise.resolve(
-          new Response(JSON.stringify(mockOverview), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          })
-        );
-      }
-      if (url.includes('/api/markets/NEISO/snapshot')) {
-        return Promise.resolve(
-          new Response(JSON.stringify(mockSnapshot), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          })
-        );
-      }
-      return Promise.reject(new Error(`Unhandled request: ${url}`));
-    });
+function serveFeeds(fail: string[] = []) {
+  vi.spyOn(global, 'fetch').mockImplementation(async input => {
+    const name = String(input).split('/').at(-1)!.replace('.json', '');
+    if (fail.includes(name)) return new Response('unavailable', { status: 503 });
+    return Response.json(fixture(name as 'system-wide-prices'));
   });
+}
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+describe('home page', () => {
+  afterEach(() => vi.restoreAllMocks());
 
-  const renderDashboard = () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+  it('shows real ERCOT prices with their source and time', async () => {
+    serveFeeds();
+    render(await HomePage());
 
-    return render(
-      <QueryClientProvider client={queryClient}>
-        <DashboardView />
-      </QueryClientProvider>
+    expect(screen.getByRole('heading', { name: 'Energy Markets' })).toBeInTheDocument();
+    const spotlight = screen.getByRole('region', { name: 'Real-time' });
+    expect(within(spotlight).getByText('HB_HUBAVG')).toBeInTheDocument();
+    expect(within(spotlight).getByText('$22.55')).toBeInTheDocument();
+    expect(within(spotlight).getByText('-$3.46 vs day-ahead')).toBeInTheDocument();
+    expect(within(spotlight).getByText('61,229 MW')).toBeInTheDocument();
+    expect(screen.getByText('Updated 06:02 CT')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ERCOT public dashboards' })).toHaveAttribute(
+      'href',
+      'https://www.ercot.com/gridmktinfo/dashboards'
     );
-  };
+    expect(await screen.findByTestId('mock-line-chart')).toHaveAttribute('data-point-count', '96');
+  });
 
-  it('renders dashboard with market data', async () => {
-    renderDashboard();
+  it('switches the detail view to another hub', async () => {
+    serveFeeds();
+    render(await HomePage());
 
-    expect(await screen.findByText('Energy Intelligence')).toBeInTheDocument();
-    expect(await screen.findByText('five ISO regions · synthetic telemetry')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Hub or load zone'), { target: { value: 'HB_PAN' } });
+    const spotlight = screen.getByRole('region', { name: 'Real-time' });
+    expect(within(spotlight).getByText('Panhandle')).toBeInTheDocument();
+    expect(within(spotlight).getByText('$5.36')).toBeInTheDocument();
+    expect(screen.getByText('Real-time cleared below $0 in 12 of 24 intervals.')).toBeInTheDocument();
+  });
 
-    const chart = await screen.findByTestId('mock-line-chart');
-    expect(chart).toHaveAttribute('data-point-count', '5');
+  it('keeps prices up when only the grid feeds fail', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    serveFeeds(['supply-demand', 'fuel-mix']);
+    render(await HomePage());
 
-    expect(await screen.findByRole('columnheader', { name: 'Mid' })).toBeInTheDocument();
-    expect(await screen.findByText('Price spike detected: +4.1% vs average')).toBeInTheDocument();
+    expect(screen.getByText('ERCOT grid data is unavailable right now.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Real-time' })).getByText('$22.55')).toBeInTheDocument();
+  });
+
+  it('says so plainly when ERCOT prices cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    serveFeeds(['system-wide-prices']);
+    render(await HomePage());
+
+    expect(screen.getByRole('heading', { name: 'ERCOT data unavailable' })).toBeInTheDocument();
+    expect(screen.getByText('system-wide-prices: HTTP 503')).toBeInTheDocument();
+    expect(screen.queryByText(/\$\d/)).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Ubuntu_Mono } from 'next/font/google';
-import { QueryProvider } from '@/providers/query-provider';
 import './globals.css';
 
 const mono = Ubuntu_Mono({
@@ -13,12 +12,14 @@ const mono = Ubuntu_Mono({
 
 const themeInitScript = `(function(){try{var s=localStorage.getItem('theme');var d=s!=='light';document.documentElement.classList.toggle('dark',d);}catch(e){document.documentElement.classList.add('dark');}})();`;
 
+const description = "Today's ERCOT real-time and day-ahead power prices by hub and load zone, with demand and grid outlook.";
+
 export const metadata: Metadata = {
-  title: 'Energy Intelligence',
-  description: 'Wholesale market telemetry across five ISO regions.',
+  title: 'Energy Markets · ERCOT today',
+  description,
   openGraph: {
-    title: 'Energy Intelligence',
-    description: 'Synthetic wholesale market dashboard.',
+    title: 'Energy Markets · ERCOT today',
+    description,
     type: 'website',
   },
 };
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Script id="theme-init" strategy="beforeInteractive">
           {themeInitScript}
         </Script>
-        <QueryProvider>{children}</QueryProvider>
+        {children}
       </body>
     </html>
   );

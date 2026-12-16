@@ -1,14 +1,5 @@
 import { cn } from '@/lib/cn';
 
-interface PanelProps {
-  children: React.ReactNode;
-  className?: string;
-}
-
-export function Panel({ children, className }: PanelProps) {
-  return <div className={cn('nous-frame p-4', className)}>{children}</div>;
-}
-
 interface StatusPillProps {
   label: string;
   active?: boolean;

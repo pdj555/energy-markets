@@ -1,22 +1,16 @@
-import { Button } from '@/components/ui/primitives';
 import { NousSection } from '@/components/ui/nous-section';
 
 interface ErrorStateProps {
-  onRetry?: () => void;
+  detail: string;
 }
 
-export function ErrorState({ onRetry }: ErrorStateProps) {
+export function ErrorState({ detail }: ErrorStateProps) {
   return (
-    <NousSection title="Connection failed">
-      <div className="py-4 text-center">
-        <p className="nous-muted">
-          Unable to reach the market API. Verify the backend is running on port 8080.
-        </p>
-        {onRetry ? (
-          <div className="mt-4">
-            <Button onClick={onRetry}>Retry</Button>
-          </div>
-        ) : null}
+    <NousSection title="ERCOT data unavailable">
+      <div className="space-y-3 py-4 text-center">
+        <p>ERCOT&apos;s public price feed could not be read, so there is nothing honest to show.</p>
+        <p className="nous-muted text-xs sm:text-sm">{detail}</p>
+        <p className="nous-muted text-xs sm:text-sm">This page tries again every 5 minutes.</p>
       </div>
     </NousSection>
   );

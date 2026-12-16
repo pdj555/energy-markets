@@ -1,26 +1,35 @@
 'use client';
 
+import { formatClock } from '@/lib/format';
+import { useNow } from '@/lib/hooks/use-now';
 import { StatusPill } from '@/components/ui/primitives';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
+/** ERCOT refreshes these feeds every few minutes; older than this means a refresh failed. */
+export const STALE_AFTER_MS = 30 * 60_000;
+
 const LINKS = [
-  { href: '#markets', label: 'Markets' },
-  { href: '#analytics', label: 'Analytics' },
-  { href: '#insights', label: 'Insights' },
+  { href: '#prices', label: 'Prices' },
+  { href: '#today', label: 'Today' },
+  { href: '#grid', label: 'Grid' },
 ] as const;
 
 interface SiteNavProps {
-  isLive: boolean;
+  updatedAt: number;
 }
 
-export function SiteNav({ isLive }: SiteNavProps) {
+export function SiteNav({ updatedAt }: SiteNavProps) {
+  const now = useNow();
+  const stale = now !== null && now - updatedAt > STALE_AFTER_MS;
+  const label = `${stale ? 'Stale since' : 'Updated'} ${formatClock(updatedAt)} CT`;
+
   return (
     <header className="relative pb-2 pt-3">
       <div className="absolute left-0 top-4 z-10 w-full -translate-y-1/2 px-2 sm:px-4">
         <div className="flex items-center justify-between gap-3 bg-backdrop sm:gap-4">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <span className="nous-muted hidden truncate text-[11px] sm:inline sm:text-xs">
-              five ISO regions · synthetic telemetry
+              ERCOT · public market data
             </span>
             <ThemeToggle />
           </div>
@@ -31,12 +40,12 @@ export function SiteNav({ isLive }: SiteNavProps) {
               </a>
             ))}
           </nav>
-          <StatusPill label={isLive ? 'Live' : 'Syncing'} active={isLive} />
+          <StatusPill label={label} active={now !== null && !stale} />
         </div>
       </div>
       <div className="nous-frame overflow-visible px-5 pb-8 pt-7 sm:px-8 sm:pb-10 sm:pt-8">
-        <p className="label-caps mb-4 sm:mb-5">Wholesale telemetry</p>
-        <h1 className="nous-display max-w-full">Energy Intelligence</h1>
+        <p className="label-caps mb-4 sm:mb-5">Texas wholesale power, today</p>
+        <h1 className="nous-display max-w-full">Energy Markets</h1>
       </div>
     </header>
   );
