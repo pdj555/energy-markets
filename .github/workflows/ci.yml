@@ -9,9 +9,15 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
 
@@ -21,16 +27,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "26"
+          node-version-file: frontend/.nvmrc
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Frontend verify
-        working-directory: frontend
-        env:
-          API_PROXY_TARGET: https://energy-market-viz-api.fly.dev
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm run type-check
-          pnpm run test:ci
-          pnpm run build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run type-check
+      - run: pnpm run lint
+      - run: pnpm run test:ci
+      - run: pnpm run build
