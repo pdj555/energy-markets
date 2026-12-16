@@ -1,45 +1,49 @@
-import type { MarketOverview } from '@/types/api';
-import {
-  formatCarbonIntensity,
-  formatDateTime,
-  formatMegawatts,
-  formatPrice,
-  formatRenewablesShare,
-} from '@/lib/format';
+import type { GridSnapshot, MixSnapshot, PointSummary } from '@/types/market';
+import { formatClock, formatMegawatts, formatPercent, formatPrice, hourEnding } from '@/lib/format';
 import { PriceChange } from '@/components/ui/price-change';
 import { StatCell } from '@/components/ui/stat-cell';
 
 interface MarketSpotlightProps {
-  overview: MarketOverview;
-  isRefreshing: boolean;
+  point: PointSummary;
+  grid: GridSnapshot | null;
+  mix: MixSnapshot | null;
 }
 
-export function MarketSpotlight({ overview, isRefreshing }: MarketSpotlightProps) {
+export function MarketSpotlight({ point, grid, mix }: MarketSpotlightProps) {
+  const at = point.realTime?.at;
+
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end nous-divider-strong pb-5">
         <div>
-          <p className="label-caps">{overview.code}</p>
-          <p className="mt-2 text-xl leading-tight sm:text-2xl">{overview.name}</p>
-          <p className="nous-muted mt-2 text-xs sm:text-sm">{overview.region}</p>
+          <p className="label-caps">{point.code}</p>
+          <p className="mt-2 text-xl leading-tight sm:text-2xl">{point.name}</p>
+          <p className="nous-muted mt-2 text-xs sm:text-sm">
+            {point.kind === 'hub' ? 'Trading hub' : 'Load zone'} · ERCOT
+          </p>
         </div>
         <div className="lg:text-right">
-          <p className="label-caps">Spot price</p>
-          <p className="metric-value mt-2">{formatPrice(overview.currentPrice)}</p>
-          <PriceChange value={overview.priceChangePercent} className="mt-2 text-sm" />
+          <p className="label-caps">
+            Real-time{at === undefined ? '' : ` · interval ending ${formatClock(at)} CT`}
+          </p>
+          <p className="metric-value mt-2">
+            {formatPrice(point.realTime?.price ?? null)}
+            <span className="nous-muted text-sm sm:text-base"> /MWh</span>
+          </p>
+          <PriceChange value={point.spread} suffix=" vs day-ahead" className="mt-2 text-sm" />
         </div>
       </div>
 
       <div className="nous-stat-grid">
-        <StatCell label="Demand" value={formatMegawatts(overview.demandMw)} emphasize />
-        <StatCell label="Renewables" value={formatRenewablesShare(overview.renewablesShare)} emphasize />
-        <StatCell label="Carbon" value={formatCarbonIntensity(overview.carbonIntensity)} emphasize />
-        <StatCell label="Avg price" value={formatPrice(overview.averagePrice)} emphasize />
+        <StatCell
+          label={at === undefined ? 'Day-ahead' : `Day-ahead · HE ${formatClock(hourEnding(at))}`}
+          value={formatPrice(point.dayAhead)}
+          emphasize
+        />
+        <StatCell label="Today's average" value={formatPrice(point.average)} emphasize />
+        <StatCell label="ERCOT demand" value={formatMegawatts(grid?.demand ?? null)} emphasize />
+        <StatCell label="Wind and solar" value={formatPercent(mix?.windSolarNow ?? null)} emphasize />
       </div>
-
-      <p className="nous-muted text-[11px] uppercase tracking-[0.12em] sm:text-xs">
-        {isRefreshing ? 'Syncing' : 'Updated'} · {formatDateTime(overview.lastUpdated)}
-      </p>
     </div>
   );
 }

@@ -1,17 +1,18 @@
 import { cn } from '@/lib/cn';
-import { formatPercent } from '@/lib/format';
+import { formatSignedPrice } from '@/lib/format';
 
 interface PriceChangeProps {
-  value: number;
+  /** A $/MWh difference; null when one side is missing. */
+  value: number | null;
+  suffix?: string;
   className?: string;
 }
 
-export function PriceChange({ value, className }: PriceChangeProps) {
-  const isPositive = value >= 0;
-
+export function PriceChange({ value, suffix = '', className }: PriceChangeProps) {
   return (
-    <p className={cn('tabular-nums', isPositive ? 'text-primary' : 'text-negative', className)}>
-      {formatPercent(value, { showSign: true })}
+    <p className={cn('tabular-nums', value !== null && value < 0 ? 'text-negative' : 'text-primary', className)}>
+      {formatSignedPrice(value)}
+      {suffix}
     </p>
   );
 }
