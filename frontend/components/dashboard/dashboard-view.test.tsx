@@ -4,6 +4,8 @@ import HomePage from '@/app/page';
 import { fixture } from '@/test/fixtures';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+// Ten minutes after the recorded feeds' 06:02 CT update, so the page reads as fresh on any date.
+vi.mock('@/lib/hooks/use-now', () => ({ useNow: () => Date.parse('2026-12-16T06:12:00-06:00') }));
 
 function serveFeeds(fail: string[] = []) {
   vi.spyOn(global, 'fetch').mockImplementation(async input => {
