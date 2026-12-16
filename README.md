@@ -6,7 +6,7 @@ Today's ERCOT wholesale power prices, read from ERCOT's public dashboards. Live 
 - The spread between them, today's high and low, and the intervals that cleared below $0.
 - System demand, committed capacity, ERCOT's forecast for the rest of the day, and the wind and solar share of generation.
 
-The Next.js server reads three ERCOT feeds (`system-wide-prices`, `supply-demand`, `fuel-mix`), checks every field, and rebuilds the page at most every 5 minutes. If a refresh fails, the last good copy stays up and the page marks it stale after 30 minutes. With no good copy, the page says the data is unavailable. Nothing is interpolated or filled in. Times are Central.
+The Next.js server reads three ERCOT feeds (`system-wide-prices`, `supply-demand`, `fuel-mix`), checks every field, and rebuilds the page at most every 5 minutes. If a refresh fails, the last good copy stays up and the page marks it stale after 45 minutes. With no good copy, the page says the data is unavailable. Nothing is interpolated or filled in. Times are Central.
 
 ## Run
 

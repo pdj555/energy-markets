@@ -5,8 +5,8 @@ import { useNow } from '@/lib/hooks/use-now';
 import { StatusPill } from '@/components/ui/primitives';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
-/** ERCOT refreshes these feeds every few minutes; older than this means a refresh failed. */
-export const STALE_AFTER_MS = 30 * 60_000;
+/** ERCOT publishes prices every 15 minutes and this site caches for 5; older than this means refreshes are failing. */
+export const STALE_AFTER_MS = 45 * 60_000;
 
 const LINKS = [
   { href: '#prices', label: 'Prices' },
